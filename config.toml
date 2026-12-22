@@ -1,0 +1,3 @@
+# Настройки тестов. Режим без окна включается переменной окружения HEADLESS=1.
+base_url = "https://www.saucedemo.com/"
+timeout = 10
