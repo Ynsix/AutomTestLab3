@@ -8,7 +8,7 @@ from pages.base_page import BasePage
 class LoginPage(BasePage):
     USERNAME = (By.ID, "user-name")
     PASSWORD = (By.NAME, "password")
-    LOGIN_BUTTON = (By.CSS_SELECTOR, ".submit-button")
+    LOGIN_BUTTON = (By.CSS_SELECTOR, ".submit-button-broken")
     ERROR = (By.CSS_SELECTOR, "[data-test='error']")
 
     def login(self, username, password):
