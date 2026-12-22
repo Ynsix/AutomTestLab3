@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push: # smoke
+  pull_request: # smoke и regression параллельно
+    branches: [main]
+  schedule: # все тесты каждую ночь в 3:17 по Москве
+    - cron: "17 0 * * *"
+  workflow_dispatch: # все тесты вручную
+
+jobs:
+  smoke:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    uses: ./.github/workflows/tests.yml
+    with:
+      group: smoke
+      select: -m smoke
+
+  regression:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/tests.yml
+    with:
+      group: regression
+      select: -m regression
+
+  full:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/tests.yml
+    with:
+      group: full
+
+  publish:
+    needs: full
+    if: ${{ !cancelled() && needs.full.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Загрузка отчёта
+        uses: actions/download-artifact@v7
+        with:
+          name: allure-report-full
+          path: site
+
+      - name: Подготовка страницы
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - name: Публикация на GitHub Pages
+        id: pages
+        uses: actions/deploy-pages@v5

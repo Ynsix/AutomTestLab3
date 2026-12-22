@@ -1,0 +1,17 @@
+#!/bin/sh
+# Проверка кода и smoke-тесты перед каждым коммитом. Если что-то упало, коммита не будет.
+# Включение: git config core.hooksPath .githooks
+
+if [ -x .venv/Scripts/python.exe ]; then
+    PYTHON=.venv/Scripts/python.exe
+elif [ -x .venv/bin/python ]; then
+    PYTHON=.venv/bin/python
+else
+    PYTHON=python3
+fi
+
+export HEADLESS=1 PYTHONUTF8=1
+echo "Проверка кода"
+"$PYTHON" -m ruff check . || exit 1
+echo "Smoke-тесты"
+"$PYTHON" -m pytest -m smoke -q || exit 1

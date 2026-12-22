@@ -1,0 +1,61 @@
+# Общие шаги запуска одной группы тестов. Вызывается из ci.yml.
+name: Запуск группы
+
+on:
+  workflow_call:
+    inputs:
+      group:
+        description: Имя группы для артефактов
+        required: true
+        type: string
+      select:
+        description: Параметры отбора тестов для pytest
+        required: false
+        default: ""
+        type: string
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Загрузка кода
+        uses: actions/checkout@v6
+
+      - name: Установка Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Установка зависимостей
+        run: pip install -r requirements.txt
+
+      - name: Сборка (проверка кода)
+        run: |
+          python -m compileall -q data pages tests
+          ruff check .
+
+      - name: Тесты
+        env:
+          HEADLESS: "1"
+        run: pytest ${{ inputs.select }}
+
+      - name: Отчёт Allure одним файлом
+        if: always()
+        run: npx --yes allure-commandline@2 generate --single-file allure-results -o allure-report
+
+      - name: Сохранение отчёта
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: allure-report-${{ inputs.group }}
+          path: allure-report/index.html
+
+      - name: Сохранение скриншотов упавших тестов
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: screenshots-${{ inputs.group }}
+          path: screenshots
+          if-no-files-found: ignore
