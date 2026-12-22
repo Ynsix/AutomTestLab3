@@ -29,16 +29,10 @@ jobs:
     with:
       group: full
 
-  publish:
+  page:
     needs: full
     if: ${{ !cancelled() && needs.full.result != 'skipped' }}
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
     steps:
       - name: Загрузка отчёта
         uses: actions/download-artifact@v7
@@ -51,6 +45,17 @@ jobs:
         with:
           path: site
 
+  publish: # отдельным заданием, как советует документация deploy-pages
+    needs: page
+    if: ${{ !cancelled() && needs.page.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
       - name: Публикация на GitHub Pages
         id: pages
         uses: actions/deploy-pages@v5
